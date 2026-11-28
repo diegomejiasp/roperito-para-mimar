@@ -1,3 +1,4 @@
+import { photoPaths } from './photos.mjs';
 const config = window.STORE_CONFIG;
 const list = document.querySelector('#products');
 const dialog = document.querySelector('#cart');
@@ -11,7 +12,18 @@ function renderProducts() {
   if (!shown.length) list.append(el('p', 'Todavía no hay prendas en esta categoría.'));
   for (const p of shown) {
     const card = el('article', null, 'product'), picture = el('div', null, 'product-image');
-    if (p.image_path && /^[a-zA-Z0-9-]+\.(jpg|png|webp)$/.test(p.image_path)) { const img = el('img'); img.src = `${config.url}/storage/v1/object/public/product-images/${p.image_path}`; img.alt = p.name; img.loading = 'lazy'; picture.append(img); } else picture.append(el('span', '✿'));
+    const paths = photoPaths(p);
+    if (paths.length) {
+      const img = el('img'); img.loading = 'lazy'; let current = 0;
+      const counter = el('span', '', 'photo-counter'); counter.setAttribute('aria-live', 'polite');
+      const show = () => { img.src = `${config.url}/storage/v1/object/public/product-images/${paths[current]}`; img.alt = `${p.name}, foto ${current + 1} de ${paths.length}`; counter.textContent = `${current + 1} / ${paths.length}`; };
+      show(); picture.append(img);
+      if (paths.length > 1) {
+        const controls = el('div', null, 'photo-controls');
+        for (const [label, step] of [['Anterior', -1], ['Siguiente', 1]]) { const button = el('button', label); button.type = 'button'; button.setAttribute('aria-label', `${label}: fotos de ${p.name}`); button.onclick = () => { current = (current + step + paths.length) % paths.length; show(); }; controls.append(button); }
+        picture.append(counter, controls);
+      }
+    } else picture.append(el('span', '✿'));
     const add = el('button', 'Agregar a la bolsa'); add.type = 'button'; add.onclick = () => { if (!cart.some(item => item.id === p.id)) cart.push(p); renderCart(); dialog.showModal(); };
     card.append(picture, el('h3', p.name), el('p', p.size), el('strong', money(p.price)), el('br'), add); list.append(card);
   }
@@ -27,7 +39,7 @@ function renderCart() {
 async function loadProducts() {
   list.replaceChildren(el('p', 'Cargando prendas…'));
   if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(config.url) || !config.key) { list.replaceChildren(el('p', 'El catálogo estará disponible próximamente.')); return; }
-  try { const response = await fetch(`${config.url}/rest/v1/products?select=id,name,size,category,price,image_path&order=created_at.desc`, { headers: { apikey: config.key } }); if (!response.ok) throw Error(); products = await response.json(); renderProducts(); } catch { list.replaceChildren(el('p', 'No pudimos cargar el catálogo. Intentá nuevamente más tarde.')); }
+  try { const response = await fetch(`${config.url}/rest/v1/products?select=*&order=created_at.desc`, { headers: { apikey: config.key } }); if (!response.ok) throw Error(); products = await response.json(); renderProducts(); } catch { list.replaceChildren(el('p', 'No pudimos cargar el catálogo. Intentá nuevamente más tarde.')); }
 }
 document.querySelector('#filter').addEventListener('change', renderProducts);
 document.querySelector('#open-cart').addEventListener('click', () => { renderCart(); dialog.showModal(); });

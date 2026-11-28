@@ -12,6 +12,14 @@ Tienda estática para GitHub Pages con catálogo y administración en Supabase. 
 
 ## Guía para Jacky
 
+### Varias fotos por prenda
+
+Antes de publicar esta actualización, ejecutar **una sola vez** `supabase-multiple-photos.sql` en el SQL Editor del proyecto. Se agrega una lista de fotos al producto sin borrar sus datos ni su foto actual; las reglas de acceso existentes se mantienen. Para instalaciones nuevas, ejecutar primero `supabase-setup.sql` y después esta actualización. Si el SQL falla, detenerse y revisar el mensaje antes de reintentar.
+
+En el panel, **Agregar fotos** permite seleccionar varias imágenes juntas o agregarlas en varias selecciones, hasta 8 por prenda. Cada imagen debe pesar hasta 5 MB. Revisar las miniaturas, tocar **Usar de portada** si se desea cambiar la primera y **Guardar prenda** para publicar. Al editar se conservan las fotos actuales: se pueden sumar fotos o tocar **Quitar**, y los cambios se aplican recién al guardar. Cancelar la edición conserva lo publicado. El cliente ve la portada y puede recorrer las demás con **Anterior** y **Siguiente**. Eliminar una prenda elimina también sus fotos; si se informa un error de limpieza, revisar el almacenamiento.
+
+La sintaxis y las validaciones tienen comprobaciones locales (`node --test tests/photos.test.mjs`). Luego de aplicar el SQL, verificar en el panel: cargar varias fotos, cambiar portada, editar sin cambiar fotos, quitar/agregar, cancelar y eliminar una prenda de prueba. Probar la galería desde un celular.
+
 Desde la tienda, tocar **Administrar catálogo**, ingresar con el correo y contraseña asignados, completar nombre, talle, categoría y precio, elegir una foto y tocar **Guardar prenda**. En la lista de prendas se puede tocar **Editar** para actualizar los datos o **Eliminar** para quitarla. Al terminar, tocar **Cerrar sesión**. Las fotos admiten JPG, PNG o WebP de hasta 5 MB.
 
 Los cambios aparecen en el catálogo al actualizar la página. El sistema no procesa pagos ni registra pedidos: el cliente envía el carrito por WhatsApp y se confirma disponibilidad con Jacky.
