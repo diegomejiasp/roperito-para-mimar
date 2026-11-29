@@ -8,14 +8,44 @@ let products = [], cart = [];
 const photoViewer = document.querySelector('#photo-viewer');
 const largeImage = document.querySelector('#photo-viewer-image');
 let expandedPhoto = null;
-function showExpandedPhoto() {
+let photoRequest = 0;
+const photoLoads = new Map();
+const photoUrl = path => `${config.url}/storage/v1/object/public/product-images/${path}`;
+function loadPhoto(path, priority = 'high') {
+  const existing = photoLoads.get(path);
+  if (existing) { if (priority === 'high') existing.image.fetchPriority = 'high'; return existing.promise; }
+  const image = new Image(); image.loading = 'eager'; image.decoding = 'async'; image.fetchPriority = priority;
+  image.src = photoUrl(path);
+  const promise = image.decode().then(() => image.src).catch(error => { if (photoLoads.get(path)?.image === image) photoLoads.delete(path); throw error; });
+  photoLoads.set(path, { image, promise });
+  if (photoLoads.size > 3) photoLoads.delete(photoLoads.keys().next().value);
+  return promise;
+}
+function warmNextPhoto(paths, index) {
+  const connection = navigator.connection;
+  if (paths.length < 2 || connection?.saveData || ['slow-2g', '2g'].includes(connection?.effectiveType)) return;
+  loadPhoto(paths[(index + 1) % paths.length], 'low').catch(() => {});
+}
+async function showExpandedPhoto() {
+  const request = ++photoRequest;
   const { product, paths, index } = expandedPhoto;
   document.querySelector('#photo-viewer-title').textContent = product.name;
-  largeImage.src = `${config.url}/storage/v1/object/public/product-images/${paths[index]}`;
-  largeImage.alt = `${product.name}, foto ${index + 1} de ${paths.length}`;
   document.querySelector('#photo-viewer-counter').textContent = `${index + 1} / ${paths.length}`;
   document.querySelector('#previous-photo').hidden = paths.length < 2;
   document.querySelector('#next-photo').hidden = paths.length < 2;
+  const status = document.querySelector('#photo-viewer-status');
+  document.querySelector('#retry-photo').hidden = true;
+  photoViewer.setAttribute('aria-busy', 'true'); status.textContent = `Cargando foto ${index + 1}…`;
+  try {
+    const url = await loadPhoto(paths[index]);
+    if (request !== photoRequest || !expandedPhoto) return;
+    largeImage.src = url; largeImage.alt = `${product.name}, foto ${index + 1} de ${paths.length}`;
+    largeImage.hidden = false; status.textContent = ''; warmNextPhoto(paths, index);
+  } catch {
+    if (request !== photoRequest || !expandedPhoto) return;
+    status.textContent = 'No pudimos cargar esta foto. Revisá la conexión e intentá nuevamente.';
+    document.querySelector('#retry-photo').hidden = false;
+  } finally { if (request === photoRequest) photoViewer.setAttribute('aria-busy', 'false'); }
 }
 function moveExpandedPhoto(step) {
   if (!expandedPhoto || expandedPhoto.paths.length < 2) return;
@@ -23,16 +53,17 @@ function moveExpandedPhoto(step) {
   showExpandedPhoto(); expandedPhoto.onChange(expandedPhoto.index);
 }
 function openExpandedPhoto(product, paths, index, onChange) {
-  expandedPhoto = { product, paths, index, onChange }; showExpandedPhoto();
-  photoViewer.showModal();
+  expandedPhoto = { product, paths, index, onChange }; largeImage.hidden = true;
+  photoViewer.showModal(); showExpandedPhoto();
 }
 document.querySelector('#close-photo-viewer').addEventListener('click', () => photoViewer.close());
 document.querySelector('#previous-photo').addEventListener('click', () => moveExpandedPhoto(-1));
 document.querySelector('#next-photo').addEventListener('click', () => moveExpandedPhoto(1));
+document.querySelector('#retry-photo').addEventListener('click', () => { if (expandedPhoto) showExpandedPhoto(); });
 photoViewer.addEventListener('keydown', event => {
   if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') { event.preventDefault(); moveExpandedPhoto(event.key === 'ArrowLeft' ? -1 : 1); }
 });
-photoViewer.addEventListener('close', () => { expandedPhoto = null; largeImage.removeAttribute('src'); });
+photoViewer.addEventListener('close', () => { ++photoRequest; expandedPhoto = null; largeImage.hidden = true; largeImage.removeAttribute('src'); document.querySelector('#photo-viewer-status').textContent = ''; photoViewer.setAttribute('aria-busy', 'false'); });
 photoViewer.addEventListener('click', event => {
   if (event.target !== photoViewer) return;
   const box = photoViewer.getBoundingClientRect();
@@ -43,21 +74,22 @@ function renderProducts() {
   const shown = products.filter(p => selected === 'todos' || p.category === selected);
   list.replaceChildren();
   if (!shown.length) list.append(el('p', 'Todavía no hay prendas en esta categoría.'));
-  for (const p of shown) {
+  for (const [productIndex, p] of shown.entries()) {
     const card = el('article', null, 'product'), picture = el('div', null, 'product-image');
     const paths = photoPaths(p);
     if (paths.length) {
-      const img = el('img'); img.loading = 'lazy'; let current = 0;
+      const img = el('img'); img.loading = productIndex < 4 ? 'eager' : 'lazy'; img.decoding = 'async'; let current = 0;
       const counter = el('span', '', 'photo-counter'); counter.setAttribute('aria-live', 'polite');
-      const show = () => { img.src = `${config.url}/storage/v1/object/public/product-images/${paths[current]}`; img.alt = `${p.name}, foto ${current + 1} de ${paths.length}`; counter.textContent = `${current + 1} / ${paths.length}`; };
+      const show = () => { img.src = photoUrl(paths[current]); img.alt = `${p.name}, foto ${current + 1} de ${paths.length}`; counter.textContent = `${current + 1} / ${paths.length}`; };
       const enlarge = el('button', null, 'photo-enlarge'); enlarge.type = 'button';
       enlarge.setAttribute('aria-label', `Ampliar foto de ${p.name}`);
       enlarge.setAttribute('aria-haspopup', 'dialog'); enlarge.setAttribute('aria-controls', 'photo-viewer');
+      for (const event of ['pointerenter', 'focus']) enlarge.addEventListener(event, () => warmNextPhoto(paths, current));
       enlarge.onclick = () => openExpandedPhoto(p, paths, current, index => { current = index; show(); });
       enlarge.append(img); show(); picture.append(enlarge);
       if (paths.length > 1) {
         const controls = el('div', null, 'photo-controls');
-        for (const [label, symbol, step] of [['Anterior', '‹', -1], ['Siguiente', '›', 1]]) { const button = el('button'); const icon = el('span', symbol); icon.setAttribute('aria-hidden', 'true'); button.append(icon); button.type = 'button'; button.setAttribute('aria-label', `${label}: fotos de ${p.name}`); button.onclick = () => { current = (current + step + paths.length) % paths.length; show(); }; controls.append(button); }
+        for (const [label, symbol, step] of [['Anterior', '‹', -1], ['Siguiente', '›', 1]]) { const button = el('button'); const icon = el('span', symbol); icon.setAttribute('aria-hidden', 'true'); button.append(icon); button.type = 'button'; button.setAttribute('aria-label', `${label}: fotos de ${p.name}`); button.onclick = () => { current = (current + step + paths.length) % paths.length; img.loading = 'eager'; show(); warmNextPhoto(paths, current); }; controls.append(button); }
         picture.append(counter, controls);
       }
     } else picture.append(el('span', '✿'));

@@ -1,6 +1,7 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/+esm';
 import { photoPaths, validateFiles, PHOTO_TYPES } from './photos.mjs';
 import { commitProductSave, verifyProductSave } from './product-save.mjs';
+import { optimizePhoto } from './image-optimizer.mjs';
 const config = window.STORE_CONFIG;
 const status = document.querySelector('#status'), login = document.querySelector('#login'), panel = document.querySelector('#panel'), form = document.querySelector('#product-form'), output = document.querySelector('#admin-products');
 const previews = document.querySelector('#photo-previews');
@@ -14,6 +15,7 @@ function updateControls() {
   const blocked = working || !!pending || !ready;
   document.querySelector('#product-fields').disabled = blocked;
   document.querySelector('#logout').disabled = working;
+  document.querySelector('#optimize-photos').disabled = blocked;
   output.querySelectorAll('button').forEach(button => { button.disabled = blocked; });
   document.querySelector('#pending-save').hidden = !pending;
   for (const id of ['verify-save', 'retry-save', 'close-verification']) document.querySelector(`#${id}`).disabled = working || !ready;
@@ -119,6 +121,27 @@ if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(config.url) || !config.key) { s
   });
   document.querySelector('#logout').onclick = async () => { const { error } = await client.auth.signOut(); if (error) { say('No pudimos cerrar la sesión. Intentá nuevamente.'); return; } resetForm(); await setSession(null); say('Sesión cerrada.'); };
   document.querySelector('#cancel').onclick = resetForm;
+  document.querySelector('#optimize-photos').onclick = async () => {
+    if (!ready || working || pending || !draft.length) return;
+    busy(true); const replacements = [];
+    try {
+      for (const [index, item] of draft.entries()) {
+        say(`Optimizando foto ${index + 1} de ${draft.length}…`);
+        let file = item.file;
+        if (!file) {
+          const response = await fetch(imageUrl(item.path));
+          if (!response.ok) throw Error('No pudimos descargar una foto para optimizarla.');
+          const blob = await response.blob(); file = new File([blob], item.path, { type: blob.type });
+        }
+        const optimized = await optimizePhoto(file);
+        if (optimized === file) continue;
+        replacements.push({ index, item, replacement: { file: optimized, url: URL.createObjectURL(optimized) } });
+      }
+      for (const { index, item, replacement } of replacements) { if (item.url) URL.revokeObjectURL(item.url); draft[index] = replacement; }
+      renderPhotos(); say(replacements.length ? 'Fotos optimizadas. Tocá Guardar prenda para publicarlas. Las originales se conservan hasta confirmar el guardado.' : 'Estas fotos ya tienen un tamaño adecuado.');
+    } catch (error) { replacements.forEach(({ replacement }) => URL.revokeObjectURL(replacement.url)); say(error.message || 'No pudimos optimizar las fotos. No cambiamos lo publicado.'); }
+    finally { busy(false); }
+  };
   document.querySelector('#verify-save').onclick = async () => {
     if (!pending || working || !ready) return; busy(true); const operation = pending;
     try { await showSaveResult(operation, await verifyProductSave(client, operation)); }
@@ -147,8 +170,9 @@ if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(config.url) || !config.key) { s
       for (const item of draft) {
         if (item.path) { paths.push(item.path); continue; }
         say(`Subiendo foto ${paths.length + 1} de ${draft.length}…`);
-        const path = `${crypto.randomUUID()}.${PHOTO_TYPES[item.file.type]}`;
-        const result = await client.storage.from('product-images').upload(path, item.file, { contentType: item.file.type, upsert: false });
+        const file = await optimizePhoto(item.file);
+        const path = `${crypto.randomUUID()}.${PHOTO_TYPES[file.type]}`;
+        const result = await client.storage.from('product-images').upload(path, file, { contentType: file.type, upsert: false });
         if (result.error) throw Error('No pudimos subir una foto. Revisá tu conexión e intentá nuevamente.');
         uploaded.push(path); paths.push(path);
       }

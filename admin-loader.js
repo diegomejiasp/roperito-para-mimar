@@ -4,7 +4,7 @@ for (const form of document.querySelectorAll('form')) {
 }
 
 try {
-  await import('./admin.js?v=secure-save-1');
+  await import('./admin.js?v=fast-photos-1');
 } catch {
   document.querySelector('#login-fields').disabled = true;
   document.querySelector('#product-fields').disabled = true;

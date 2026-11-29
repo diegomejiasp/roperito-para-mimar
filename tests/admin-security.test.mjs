@@ -26,7 +26,7 @@ function element() {
   };
 }
 async function loadAdmin({ writeMode = 'lost', readAvailable = false, uploadFailure = false, admin = true, stored = null, seed = [] } = {}) {
-  const ids = ['status','login','panel','product-form','admin-products','photo-previews','product-fields','login-fields','logout','pending-save','verify-save','retry-save','close-verification','cancel','form-title'];
+  const ids = ['status','login','panel','product-form','admin-products','photo-previews','product-fields','login-fields','logout','pending-save','verify-save','retry-save','close-verification','cancel','form-title','optimize-photos'];
   const nodes = Object.fromEntries(ids.map(id => [id, element()]));
   nodes.login.button = element();
   nodes.login.elements = { email: { value: 'test@example.com' }, password: { value: 'test-password' } };
@@ -62,7 +62,7 @@ async function loadAdmin({ writeMode = 'lost', readAvailable = false, uploadFail
   };
   const context = { window: { STORE_CONFIG: { url: 'https://test.supabase.co', key: 'public' } },
     document: { querySelector: selector => nodes[selector.slice(1)], createElement: element },
-    createClient: () => client, photoPaths, validateFiles, PHOTO_TYPES, commitProductSave, verifyProductSave,
+    createClient: () => client, photoPaths, validateFiles, PHOTO_TYPES, commitProductSave, verifyProductSave, optimizePhoto: async file => file,
     crypto: webcrypto, URL: { createObjectURL: () => 'blob:test', revokeObjectURL() {} },
     sessionStorage: { getItem: key => storage.get(key) || null, setItem: (key, value) => storage.set(key, value), removeItem: key => storage.delete(key) },
   };

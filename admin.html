@@ -6,8 +6,8 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>Administrar catálogo | Roperito para Mimar</title>
-  <link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="admin.css?v=secure-save-1">
-  <script src="config.js" defer></script><script src="admin-loader.js?v=secure-save-1" type="module"></script>
+  <link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="admin.css?v=fast-photos-1">
+  <script src="config.js" defer></script><script src="admin-loader.js?v=fast-photos-1" type="module"></script>
 </head>
 <body>
   <div class="announcement">Roperito para Mimar · Administración</div>
@@ -37,6 +37,7 @@
         <label>Agregar fotos<input name="photo" type="file" accept="image/jpeg,image/png,image/webp" multiple aria-describedby="photo-help"></label>
         <p id="photo-help">Hasta 8 fotos por prenda, de hasta 5 MB cada una (JPG, PNG o WebP). Podés elegir varias juntas o agregarlas de a poco. La primera será la portada. Los cambios se aplican al guardar.</p>
         <div id="photo-previews" class="photo-previews"></div>
+        <button id="optimize-photos" type="button">Optimizar fotos de esta prenda</button>
         <button class="button" type="submit">Guardar prenda</button><button id="cancel" type="button" hidden>Cancelar edición</button>
       </fieldset></form>
       <h2>Prendas publicadas</h2><div id="admin-products"></div>
