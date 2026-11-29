@@ -3,6 +3,7 @@
 .hero-copy,.hero-logo-frame{min-width:0}
 .hero-logo-frame{width:100%;max-width:100%;justify-self:center}
 .hero-logo{display:block;width:100%;max-width:100%;height:auto;aspect-ratio:1;object-fit:contain}
+.brand-bear{display:block;flex:0 0 47px;width:47px;height:47px;overflow:hidden}
 .hero-actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
 .button.whatsapp-contact{background:#226845}
 .button.whatsapp-contact:hover{background:#184c32}
