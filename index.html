@@ -7,9 +7,9 @@
   <meta name="description" content="Roperito para Mimar: moda circular para adultos y niños en Quilmes.">
   <title>Roperito para Mimar | Moda circular</title>
   <link rel="stylesheet" href="styles.css?v=20261128-bear">
-  <link rel="stylesheet" href="gallery.css?v=1">
+  <link rel="stylesheet" href="gallery.css?v=zoom-1">
   <script src="config.js" defer></script>
-  <script type="module" src="script.js?v=multi-photos-1"></script>
+  <script type="module" src="script.js?v=zoom-1"></script>
 </head>
 
 <body>
@@ -109,6 +109,18 @@
       <p>Desarrollado por Diego Mejias</p>
     </div>
   </footer>
+  <dialog id="photo-viewer" class="photo-viewer" aria-labelledby="photo-viewer-title">
+    <div class="photo-viewer-heading">
+      <h2 id="photo-viewer-title"></h2>
+      <button id="close-photo-viewer" class="close" type="button" aria-label="Cerrar foto ampliada" autofocus>×</button>
+    </div>
+    <img id="photo-viewer-image" class="photo-viewer-image" alt="">
+    <div class="photo-viewer-controls">
+      <button id="previous-photo" type="button" aria-label="Foto anterior"><span aria-hidden="true">‹</span></button>
+      <span id="photo-viewer-counter" role="status" aria-live="polite"></span>
+      <button id="next-photo" type="button" aria-label="Foto siguiente"><span aria-hidden="true">›</span></button>
+    </div>
+  </dialog>
   <dialog id="cart">
     <div class="cart-head">
       <h2>Tu bolsa</h2><button id="close-cart" class="close" type="button" aria-label="Cerrar bolsa">×</button>

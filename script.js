@@ -5,6 +5,39 @@ const dialog = document.querySelector('#cart');
 const money = n => new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(n);
 const el = (tag, text, className) => { const node = document.createElement(tag); if (text != null) node.textContent = text; if (className) node.className = className; return node; };
 let products = [], cart = [];
+const photoViewer = document.querySelector('#photo-viewer');
+const largeImage = document.querySelector('#photo-viewer-image');
+let expandedPhoto = null;
+function showExpandedPhoto() {
+  const { product, paths, index } = expandedPhoto;
+  document.querySelector('#photo-viewer-title').textContent = product.name;
+  largeImage.src = `${config.url}/storage/v1/object/public/product-images/${paths[index]}`;
+  largeImage.alt = `${product.name}, foto ${index + 1} de ${paths.length}`;
+  document.querySelector('#photo-viewer-counter').textContent = `${index + 1} / ${paths.length}`;
+  document.querySelector('#previous-photo').hidden = paths.length < 2;
+  document.querySelector('#next-photo').hidden = paths.length < 2;
+}
+function moveExpandedPhoto(step) {
+  if (!expandedPhoto || expandedPhoto.paths.length < 2) return;
+  expandedPhoto.index = (expandedPhoto.index + step + expandedPhoto.paths.length) % expandedPhoto.paths.length;
+  showExpandedPhoto(); expandedPhoto.onChange(expandedPhoto.index);
+}
+function openExpandedPhoto(product, paths, index, onChange) {
+  expandedPhoto = { product, paths, index, onChange }; showExpandedPhoto();
+  photoViewer.showModal();
+}
+document.querySelector('#close-photo-viewer').addEventListener('click', () => photoViewer.close());
+document.querySelector('#previous-photo').addEventListener('click', () => moveExpandedPhoto(-1));
+document.querySelector('#next-photo').addEventListener('click', () => moveExpandedPhoto(1));
+photoViewer.addEventListener('keydown', event => {
+  if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') { event.preventDefault(); moveExpandedPhoto(event.key === 'ArrowLeft' ? -1 : 1); }
+});
+photoViewer.addEventListener('close', () => { expandedPhoto = null; largeImage.removeAttribute('src'); });
+photoViewer.addEventListener('click', event => {
+  if (event.target !== photoViewer) return;
+  const box = photoViewer.getBoundingClientRect();
+  if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) photoViewer.close();
+});
 function renderProducts() {
   const selected = document.querySelector('#filter').value;
   const shown = products.filter(p => selected === 'todos' || p.category === selected);
@@ -17,10 +50,14 @@ function renderProducts() {
       const img = el('img'); img.loading = 'lazy'; let current = 0;
       const counter = el('span', '', 'photo-counter'); counter.setAttribute('aria-live', 'polite');
       const show = () => { img.src = `${config.url}/storage/v1/object/public/product-images/${paths[current]}`; img.alt = `${p.name}, foto ${current + 1} de ${paths.length}`; counter.textContent = `${current + 1} / ${paths.length}`; };
-      show(); picture.append(img);
+      const enlarge = el('button', null, 'photo-enlarge'); enlarge.type = 'button';
+      enlarge.setAttribute('aria-label', `Ampliar foto de ${p.name}`);
+      enlarge.setAttribute('aria-haspopup', 'dialog'); enlarge.setAttribute('aria-controls', 'photo-viewer');
+      enlarge.onclick = () => openExpandedPhoto(p, paths, current, index => { current = index; show(); });
+      enlarge.append(img); show(); picture.append(enlarge);
       if (paths.length > 1) {
         const controls = el('div', null, 'photo-controls');
-        for (const [label, step] of [['Anterior', -1], ['Siguiente', 1]]) { const button = el('button', label); button.type = 'button'; button.setAttribute('aria-label', `${label}: fotos de ${p.name}`); button.onclick = () => { current = (current + step + paths.length) % paths.length; show(); }; controls.append(button); }
+        for (const [label, symbol, step] of [['Anterior', '‹', -1], ['Siguiente', '›', 1]]) { const button = el('button'); const icon = el('span', symbol); icon.setAttribute('aria-hidden', 'true'); button.append(icon); button.type = 'button'; button.setAttribute('aria-label', `${label}: fotos de ${p.name}`); button.onclick = () => { current = (current + step + paths.length) % paths.length; show(); }; controls.append(button); }
         picture.append(counter, controls);
       }
     } else picture.append(el('span', '✿'));

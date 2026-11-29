@@ -1,1 +1,34 @@
-.product{min-width:0}.product-image{position:relative;overflow:hidden;display:block}.product-image>img{display:block;width:100%;height:100%;object-fit:contain}.product-image>span:not(.photo-counter){display:grid;place-items:center;height:100%}.photo-controls{position:absolute;inset:auto 0 0;display:flex;justify-content:space-between;gap:6px;padding:8px;background:#fff9}.product .photo-controls button{border:1px solid #dfcbd0;border-radius:4px;background:#fff;color:#392d35;padding:9px 7px;font-size:.875rem;min-height:44px}.photo-counter{position:absolute;top:8px;right:8px;background:#fff;color:#392d35;border-radius:12px;padding:3px 9px;font-size:.875rem}
+.product { min-width: 0; }
+.product-image { position: relative; overflow: hidden; display: block; }
+.product .photo-enlarge {
+  display: block; width: 100%; height: 100%; padding: 0;
+  border: 0; background: transparent; cursor: zoom-in;
+}
+.photo-enlarge img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.product-image > span:not(.photo-counter) { display: grid; place-items: center; height: 100%; }
+.photo-controls {
+  position: absolute; inset: 50% 6px auto; transform: translateY(-50%);
+  display: flex; justify-content: space-between; gap: 6px; pointer-events: none;
+}
+.product .photo-controls button, .photo-viewer-controls button {
+  display: grid; place-items: center; flex: 0 0 44px; width: 44px; height: 44px;
+  padding: 0; border: 1px solid #dfcbd0; border-radius: 50%;
+  background: #fff; color: #392d35; font-size: 2rem; line-height: 1;
+  pointer-events: auto;
+}
+.photo-counter {
+  position: absolute; top: 8px; right: 8px; pointer-events: none;
+  background: #fff; color: #392d35; border-radius: 12px; padding: 3px 9px; font-size: .875rem;
+}
+.photo-viewer {
+  width: 96vw; max-width: 1000px; max-height: 95vh; max-height: 95dvh;
+  padding: 12px; overflow: auto;
+}
+.photo-viewer-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.photo-viewer-heading h2 { font-size: 1.25rem; margin: 4px 0; overflow-wrap: anywhere; }
+.photo-viewer-heading .close { flex: 0 0 44px; min-height: 44px; }
+.photo-viewer-image { display: block; width: 100%; height: 70vh; height: 70dvh; object-fit: contain; }
+.photo-viewer-controls { display: flex; align-items: center; justify-content: center; gap: 24px; margin-top: 8px; }
+.photo-viewer [hidden] { display: none !important; }
+.photo-enlarge:focus-visible, .photo-controls button:focus-visible,
+.photo-viewer button:focus-visible { outline: 3px solid #226845; outline-offset: -3px; }
