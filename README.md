@@ -1,6 +1,6 @@
 # Roperito para Mimar
 
-Tienda estática para GitHub Pages con catálogo y administración en Supabase. Proyecto en preparación: no publicar hasta completar la configuración y verificar permisos y funcionamiento.
+Tienda estática con código en GitHub y catálogo y administración en Supabase. Se prepara la migración del alojamiento a Netlify Free para el uso comercial. Antes de completar la migración, verificar permisos y funcionamiento en el nuevo dominio.
 
 ## Configuración inicial
 
@@ -8,7 +8,17 @@ Tienda estática para GitHub Pages con catálogo y administración en Supabase. 
 2. Comprobar que el UUID en `supabase-setup.sql` corresponde a Jacky y ejecutar el archivo una sola vez en el SQL Editor del proyecto. El usuario debe existir primero. Este archivo crea tabla, reglas de acceso y contenedor público de fotos. Comprobar que se aplicó sin errores.
 3. Completar `config.js` con la URL HTTPS del proyecto y la clave pública `anon` o `publishable`. Nunca colocar una clave `service_role`, secreta, contraseña o credenciales de base de datos en el repositorio.
 4. Antes de publicar, verificar que un visitante anónimo pueda leer productos pero no crearlos, modificarlos, eliminarlos ni subir o borrar fotos; verificar también que un usuario autenticado distinto de Jacky tampoco pueda hacerlo. Probar las operaciones autorizadas de Jacky y que las fotos se muestran. No publicar si alguna prueba falla.
-5. Publicar el repositorio en GitHub Pages y probar desde un teléfono el acceso, carga, edición y eliminación, catálogo y mensaje de WhatsApp. Un carrito no reserva stock y el pedido se confirma por conversación.
+5. Importar el repositorio en Netlify Free y seleccionar `master` para producción. `netlify.toml` establece el directorio de publicación; no se necesita comando de compilación. Probar desde un teléfono el acceso, carga, edición y eliminación, catálogo y mensaje de WhatsApp antes de retirar la publicación anterior. Un carrito no reserva stock y el pedido se confirma por conversación.
+
+## Correcciones críticas y guardados interrumpidos
+
+El formulario de acceso inicia deshabilitado y el documento bloquea envíos HTML nativos con CSP. `admin-loader.js` registra la prevención de envíos y mantiene el acceso bloqueado si falla la carga del SDK. Las credenciales se envían mediante Supabase Auth, nunca mediante la URL del formulario. El panel verifica además `is_store_admin()` antes de habilitar cambios.
+
+Antes de intentar guardar una prenda se conserva su identificador y los datos de la operación en `sessionStorage`, sin contraseñas ni tokens. Si se pierde la respuesta, el panel consulta el mismo identificador. Si no puede confirmar el resultado, conserva las fotos y muestra **Verificar guardado**. Se puede recuperar la comprobación al actualizar esa misma pestaña. Si la prenda aún no existe, el reintento utiliza el mismo identificador y las fotos ya subidas para evitar crear duplicados. Si hay datos diferentes, el panel permite continuar con la versión actual sin sobrescribirla ni borrar fotos del guardado interrumpido. Este mecanismo no sustituye un control de versiones para edición simultánea, pendiente de la auditoría.
+
+`_headers` prepara las cabeceras CSP, anti-incrustación y caché del panel para Netlify; GitHub Pages no aplica ese archivo. La restricción de envíos nativos del panel también está en HTML para funcionar en el alojamiento actual.
+
+Verificación local: `node --test tests/photos.test.mjs tests/product-save.test.mjs tests/admin-security.test.mjs`. Las pruebas de red se simulan sin modificar datos reales. Repetir una prueba de acceso y guardado desde el nuevo dominio antes de dar por finalizada la migración. Otros hallazgos importantes y menores de la auditoría siguen pendientes.
 
 ## Guía para Jacky
 

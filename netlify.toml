@@ -1,0 +1,4 @@
+[build]
+  publish = "."
+
+# HTML/CSS/JS estáticos: no se requiere comando de compilación ni funciones.
